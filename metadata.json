@@ -1,0 +1,6 @@
+{
+  "name": "سامانه جامع تحلیل و طراحی پلتفرم خیریه مدرن",
+  "description": "گزارش تحلیلی تخصصی سایت khadije.ir به همراه بوم معماری و پروتوتایپ تعاملی پلتفرم خیریه مدرن",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

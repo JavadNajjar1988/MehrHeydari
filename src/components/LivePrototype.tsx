@@ -9,6 +9,7 @@ import { SOFREH_ETAM_MODELS, SofrehModel } from '../data/sofrehData';
 import { DonationIntent, DynamicPricingConfig } from '../types';
 import { DEFAULT_PRICING_CONFIG } from '../data/pricingConfig';
 import { ReligiousCalculator } from './ReligiousCalculator';
+import { toPersianDigits, formatPersianNumber, formatPersianCurrency } from '../utils/formatters';
 import { 
   Sparkles, 
   Heart, 
@@ -309,7 +310,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
               <span>
                 برآورد اثرگذاری نذر شما: تامین گوشت گرم و غذای متبرک برای حدود{' '}
                 <strong className="font-bold underline">
-                  {Math.max(2, Math.round(customAmount / 500000))} خانوار
+                  {toPersianDigits(Math.max(2, Math.round(customAmount / 500000)))} خانوار
                 </strong>{' '}
                 در روستاهای شهرستان کاشمر
               </span>
@@ -332,7 +333,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
                     -
                   </button>
                   <div className="text-center">
-                    <span className="text-lg font-black font-mono text-stone-900">{sharesCount}</span>
+                    <span className="text-lg font-black font-mono text-stone-900">{toPersianDigits(sharesCount)}</span>
                     <span className="text-[11px] text-stone-500 mr-1">سهم</span>
                   </div>
                   <button
@@ -362,7 +363,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
                           : 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-700'
                       }`}
                     >
-                      {amt.toLocaleString('fa-IR')} ت
+                      {formatPersianCurrency(amt)} ت
                     </button>
                   ))}
                 </div>
@@ -374,7 +375,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs text-stone-600">مجموع پرداختی:</span>
                 <span className="text-lg font-black font-mono text-emerald-700">
-                  {customAmount.toLocaleString('fa-IR')} تومان
+                  {formatPersianCurrency(customAmount)} تومان
                 </span>
               </div>
 
@@ -510,7 +511,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
                         : 'bg-white hover:bg-stone-100 border-stone-300 text-stone-700'
                     }`}
                   >
-                    {preset} {activeSofrehProgram.id === 'nazr-nan' ? 'سهم' : 'پرس'}
+                    {toPersianDigits(preset)} {activeSofrehProgram.id === 'nazr-nan' ? 'سهم' : 'پرس'}
                   </button>
                 ))}
               </div>
@@ -525,7 +526,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
                   -۱۰
                 </button>
                 <div className="text-center">
-                  <span className="text-lg font-black font-mono text-stone-900">{sofrehUnits}</span>
+                  <span className="text-lg font-black font-mono text-stone-900">{toPersianDigits(sofrehUnits)}</span>
                   <span className="text-[11px] text-stone-500 mr-1.5">
                     {activeSofrehProgram.id === 'nazr-nan' ? 'سهم نان' : 'پرس اطعام'}
                   </span>
@@ -572,7 +573,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs text-stone-600">مجموع هزینه این سفره:</span>
                 <span className="text-lg font-black font-mono text-emerald-800">
-                  {totalSofrehCost.toLocaleString('fa-IR')} تومان
+                  {formatPersianCurrency(totalSofrehCost)} تومان
                 </span>
               </div>
 
@@ -676,8 +677,8 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
                   {/* Progress Info */}
                   <div className="space-y-2 pt-2 border-t border-stone-100">
                     <div className="flex justify-between text-xs font-semibold">
-                      <span className="text-stone-700 font-mono">{percent}٪ تأمین شد</span>
-                      <span className="text-stone-500">{camp.daysLeft} روز باقیمانده</span>
+                      <span className="text-stone-700 font-mono">{toPersianDigits(percent)}٪ تأمین شد</span>
+                      <span className="text-stone-500">{toPersianDigits(camp.daysLeft)} روز باقیمانده</span>
                     </div>
 
                     <div className="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
@@ -688,8 +689,8 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
                     </div>
 
                     <div className="flex justify-between text-[11px] text-stone-500">
-                      <span>جمع‌آوری شده: <strong className="font-mono text-stone-800">{(camp.raisedAmount / 1000000).toLocaleString('fa-IR')} م.ت</strong></span>
-                      <span>{camp.donorsCount} خیر کاشمری</span>
+                      <span>جمع‌آوری شده: <strong className="font-mono text-stone-800">{toPersianDigits((camp.raisedAmount / 1000000).toLocaleString('fa-IR'))} م.ت</strong></span>
+                      <span>{toPersianDigits(camp.donorsCount)} خیر کاشمری</span>
                     </div>
                   </div>
 
@@ -756,7 +757,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
                       {item.category}
                     </span>
                     <span className="font-mono font-bold text-stone-900">
-                      {item.percentage}٪ ({Math.round(item.amount / 1000000000).toLocaleString('fa-IR')} میلیارد ت)
+                      {toPersianDigits(item.percentage)}٪ ({toPersianDigits(Math.round(item.amount / 1000000000))} میلیارد ت)
                     </span>
                   </div>
                   <div className="w-full bg-stone-200 rounded-full h-2 overflow-hidden">

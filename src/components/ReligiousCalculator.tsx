@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { DynamicPricingConfig } from '../types';
 import { DEFAULT_PRICING_CONFIG } from '../data/pricingConfig';
+import { toPersianDigits, formatPersianCurrency, formatPersianNumber } from '../utils/formatters';
 import { 
   Calculator, 
   CreditCard, 
@@ -98,7 +99,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
               <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-bold text-stone-800">تعداد روزهای کفاره عذری (غیرعمد):</span>
-                  <span className="text-stone-500">هر روز {UNIT_PRICE_UNINTENTIONAL.toLocaleString('fa-IR')} ت</span>
+                  <span className="text-stone-500">هر روز {formatPersianCurrency(UNIT_PRICE_UNINTENTIONAL)} ت</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <input
@@ -110,7 +111,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
                     className="flex-1 accent-emerald-600 cursor-pointer"
                   />
                   <div className="w-16 text-center font-bold font-mono text-sm bg-white py-1 px-2 border border-stone-300 rounded-lg">
-                    {unintentionalDays} روز
+                    {toPersianDigits(unintentionalDays)} روز
                   </div>
                 </div>
               </div>
@@ -119,7 +120,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
               <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-bold text-stone-800">تعداد روزهای کفاره عمد (اطعام ۶۰ فقیر):</span>
-                  <span className="text-stone-500">هر روز {UNIT_PRICE_INTENTIONAL.toLocaleString('fa-IR')} ت</span>
+                  <span className="text-stone-500">هر روز {formatPersianCurrency(UNIT_PRICE_INTENTIONAL)} ت</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <input
@@ -131,7 +132,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
                     className="flex-1 accent-emerald-600 cursor-pointer"
                   />
                   <div className="w-16 text-center font-bold font-mono text-sm bg-white py-1 px-2 border border-stone-300 rounded-lg">
-                    {intentionalDays} روز
+                    {toPersianDigits(intentionalDays)} روز
                   </div>
                 </div>
               </div>
@@ -145,17 +146,17 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
             <div className="lg:col-span-5 bg-stone-50 p-6 rounded-2xl border border-stone-200 space-y-4">
               <div className="text-xs text-stone-500">مجموع کفاره قابل پرداخت:</div>
               <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-700">
-                {totalKaffarah.toLocaleString('fa-IR')} تومان
+                {formatPersianCurrency(totalKaffarah)} تومان
               </div>
 
               <div className="space-y-1.5 text-xs text-stone-600 border-t border-stone-200 pt-3">
                 <div className="flex justify-between">
-                  <span>کفاره غیرعمد ({unintentionalDays} روز):</span>
-                  <span className="font-mono">{(unintentionalDays * UNIT_PRICE_UNINTENTIONAL).toLocaleString('fa-IR')} ت</span>
+                  <span>کفاره غیرعمد ({toPersianDigits(unintentionalDays)} روز):</span>
+                  <span className="font-mono">{formatPersianCurrency(unintentionalDays * UNIT_PRICE_UNINTENTIONAL)} ت</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>کفاره عمد ({intentionalDays} روز):</span>
-                  <span className="font-mono">{(intentionalDays * UNIT_PRICE_INTENTIONAL).toLocaleString('fa-IR')} ت</span>
+                  <span>کفاره عمد ({toPersianDigits(intentionalDays)} روز):</span>
+                  <span className="font-mono">{formatPersianCurrency(intentionalDays * UNIT_PRICE_INTENTIONAL)} ت</span>
                 </div>
               </div>
 
@@ -190,7 +191,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
               <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-bold text-stone-800">تعداد نفرات با قوت غالب گندم (۳ کیلوگرم):</span>
-                  <span className="text-stone-500">نفری {UNIT_PRICE_WHEAT.toLocaleString('fa-IR')} ت</span>
+                  <span className="text-stone-500">نفری {formatPersianCurrency(UNIT_PRICE_WHEAT)} ت</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <input
@@ -202,7 +203,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
                     className="flex-1 accent-emerald-600 cursor-pointer"
                   />
                   <div className="w-16 text-center font-bold font-mono text-sm bg-white py-1 px-2 border border-stone-300 rounded-lg">
-                    {familyMembersWheat} نفر
+                    {toPersianDigits(familyMembersWheat)} نفر
                   </div>
                 </div>
               </div>
@@ -210,7 +211,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
               <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-bold text-stone-800">تعداد نفرات با قوت غالب برنج (۳ کیلوگرم):</span>
-                  <span className="text-stone-500">نفری {UNIT_PRICE_RICE.toLocaleString('fa-IR')} ت</span>
+                  <span className="text-stone-500">نفری {formatPersianCurrency(UNIT_PRICE_RICE)} ت</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <input
@@ -222,7 +223,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
                     className="flex-1 accent-emerald-600 cursor-pointer"
                   />
                   <div className="w-16 text-center font-bold font-mono text-sm bg-white py-1 px-2 border border-stone-300 rounded-lg">
-                    {familyMembersRice} نفر
+                    {toPersianDigits(familyMembersRice)} نفر
                   </div>
                 </div>
               </div>
@@ -231,17 +232,17 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
             <div className="lg:col-span-5 bg-stone-50 p-6 rounded-2xl border border-stone-200 space-y-4">
               <div className="text-xs text-stone-500">مجموع زکات فطره:</div>
               <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-700">
-                {totalFitrah.toLocaleString('fa-IR')} تومان
+                {formatPersianCurrency(totalFitrah)} تومان
               </div>
 
               <div className="space-y-1.5 text-xs text-stone-600 border-t border-stone-200 pt-3">
                 <div className="flex justify-between">
-                  <span>سهم گندم ({familyMembersWheat} نفر):</span>
-                  <span className="font-mono">{(familyMembersWheat * UNIT_PRICE_WHEAT).toLocaleString('fa-IR')} ت</span>
+                  <span>سهم گندم ({toPersianDigits(familyMembersWheat)} نفر):</span>
+                  <span className="font-mono">{formatPersianCurrency(familyMembersWheat * UNIT_PRICE_WHEAT)} ت</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>سهم برنج ({familyMembersRice} نفر):</span>
-                  <span className="font-mono">{(familyMembersRice * UNIT_PRICE_RICE).toLocaleString('fa-IR')} ت</span>
+                  <span>سهم برنج ({toPersianDigits(familyMembersRice)} نفر):</span>
+                  <span className="font-mono">{formatPersianCurrency(familyMembersRice * UNIT_PRICE_RICE)} ت</span>
                 </div>
               </div>
 
@@ -276,7 +277,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
               <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-bold text-stone-800">وزن زنده دام (کیلوگرم):</span>
-                  <span className="text-stone-500">نرخ روز بازار دام شهرستان کاشمر: هر کیلو {PRICE_PER_KG.toLocaleString('fa-IR')} ت</span>
+                  <span className="text-stone-500">نرخ روز بازار دام شهرستان کاشمر: هر کیلو {formatPersianCurrency(PRICE_PER_KG)} ت</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <input
@@ -288,7 +289,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
                     className="flex-1 accent-emerald-600 cursor-pointer"
                   />
                   <div className="w-20 text-center font-bold font-mono text-sm bg-white py-1 px-2 border border-stone-300 rounded-lg">
-                    {sheepWeight} کیلوگرم
+                    {toPersianDigits(sheepWeight)} کیلوگرم
                   </div>
                 </div>
               </div>
@@ -296,7 +297,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
               <div className="text-xs text-stone-600 bg-stone-50 p-3 rounded-lg border border-stone-200 space-y-1">
                 <div className="font-bold text-stone-800">خروجی تقریبی گوشت خالص بسته‌بندی:</div>
                 <div>
-                  حدود <strong className="font-mono text-emerald-700">{Math.round(sheepWeight * 0.48)} کیلوگرم</strong> گوشت خالص و متبرک (شامل ران، سردست، راسته و قلوه‌گاه).
+                  حدود <strong className="font-mono text-emerald-700">{toPersianDigits(Math.round(sheepWeight * 0.48))} کیلوگرم</strong> گوشت خالص و متبرک (شامل ران، سردست، راسته و قلوه‌گاه).
                 </div>
               </div>
             </div>
@@ -304,7 +305,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
             <div className="lg:col-span-5 bg-stone-50 p-6 rounded-2xl border border-stone-200 space-y-4">
               <div className="text-xs text-stone-500">ارزش کل دام با خدمات ذبح و بسته‌بندی:</div>
               <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-700">
-                {totalQorbani.toLocaleString('fa-IR')} تومان
+                {formatPersianCurrency(totalQorbani)} تومان
               </div>
 
               <div className="text-[11px] text-stone-500 border-t border-stone-200 pt-3">
@@ -313,7 +314,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
 
               <button
                 type="button"
-                onClick={() => onPayCalculatedAmount(`نذر قربانی دام کامل (${sheepWeight} کیلوگرم)`, totalQorbani)}
+                onClick={() => onPayCalculatedAmount(`نذر قربانی دام کامل (${toPersianDigits(sheepWeight)} کیلوگرم)`, totalQorbani)}
                 className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 px-4 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Heart className="w-4 h-4 fill-white" />
@@ -350,7 +351,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
                           : 'border-stone-200 hover:bg-stone-50 text-stone-700'
                       }`}
                     >
-                      {amt.toLocaleString('fa-IR')} ت
+                      {formatPersianCurrency(amt)} ت
                     </button>
                   ))}
                 </div>
@@ -364,7 +365,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
             <div className="lg:col-span-5 bg-stone-50 p-6 rounded-2xl border border-stone-200 space-y-4">
               <div className="text-xs text-stone-500">مبلغ انتخابی رد مظالم:</div>
               <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-700">
-                {mazalimAmount.toLocaleString('fa-IR')} تومان
+                {formatPersianCurrency(mazalimAmount)} تومان
               </div>
 
               <button

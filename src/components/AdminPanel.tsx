@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Beneficiary, PledgeTracking } from '../types';
-import { INITIAL_BENEFICIARIES, KASHMAR_DISTRICTS_LIST } from '../data/beneficiariesData';
+import { Beneficiary, PledgeTracking, FieldDeliveryLog, DynamicPricingConfig } from '../types';
+import { KASHMAR_DISTRICTS_LIST } from '../data/beneficiariesData';
 import { SAMPLE_TRACKINGS } from '../data/charityData';
+import { DEFAULT_PRICING_CONFIG } from '../data/pricingConfig';
 import { 
   Users, 
   Search, 
@@ -9,39 +10,51 @@ import {
   CheckCircle2, 
   MapPin, 
   Phone, 
-  AlertCircle, 
   Package, 
   ShieldCheck, 
   CreditCard, 
   ArrowLeft, 
-  FileSpreadsheet, 
   Trash2, 
   Eye, 
-  Calendar, 
   Utensils, 
   Send,
-  Building,
   Activity,
   Heart,
-  LogOut
+  LogOut,
+  Sliders,
+  History,
+  RotateCcw,
+  Check,
+  Calculator,
+  Flame,
+  AlertCircle
 } from 'lucide-react';
 
 interface AdminPanelProps {
+  beneficiaries: Beneficiary[];
+  onUpdateBeneficiaries: React.Dispatch<React.SetStateAction<Beneficiary[]>>;
+  pricingConfig: DynamicPricingConfig;
+  onUpdatePricingConfig: (newConfig: DynamicPricingConfig) => void;
+  fieldLogs: FieldDeliveryLog[];
   onBackToPublicSite: () => void;
   onOpenTrackerWithCode: (code?: string) => void;
   onLogout?: () => void;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
+  beneficiaries,
+  onUpdateBeneficiaries,
+  pricingConfig,
+  onUpdatePricingConfig,
+  fieldLogs,
   onBackToPublicSite,
   onOpenTrackerWithCode,
   onLogout
 }) => {
   // Current admin tab
-  const [activeAdminTab, setActiveAdminTab] = useState<'beneficiaries' | 'pledges' | 'kitchens' | 'overview'>('beneficiaries');
+  const [activeAdminTab, setActiveAdminTab] = useState<'beneficiaries' | 'fieldLogs' | 'pricingSettings' | 'pledges' | 'overview'>('beneficiaries');
 
-  // Beneficiaries State
-  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>(INITIAL_BENEFICIARIES);
+  // Search & Filter State
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('همه مناطق و روستاهای کاشمر');
   const [selectedNeedLevel, setSelectedNeedLevel] = useState<string>('all');
@@ -62,6 +75,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [trackings, setTrackings] = useState<Record<string, PledgeTracking>>(SAMPLE_TRACKINGS);
   const [selectedPledgeCode, setSelectedPledgeCode] = useState<string>('MH-9842');
   const [smsNotificationMsg, setSmsNotificationMsg] = useState<string | null>(null);
+
+  // Dynamic Pricing Editable Form State
+  const [editablePrices, setEditablePrices] = useState<DynamicPricingConfig>({ ...pricingConfig });
+  const [priceSaveSuccess, setPriceSaveSuccess] = useState<boolean>(false);
+
+  // Sync state if prop changes
+  React.useEffect(() => {
+    setEditablePrices({ ...pricingConfig });
+  }, [pricingConfig]);
 
   // Filtered beneficiaries
   const filteredBeneficiaries = beneficiaries.filter(b => {
@@ -105,9 +127,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       isInspected: true
     };
 
-    setBeneficiaries([newRecord, ...beneficiaries]);
+    onUpdateBeneficiaries(prev => [newRecord, ...prev]);
     setIsAddModalOpen(false);
-    // Reset form
     setNewHeadName('');
     setNewNationalId('');
     setNewPhone('');
@@ -118,7 +139,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Handle allocating package to a beneficiary
   const handleAllocatePackage = (benId: string) => {
     const nowJalali = '۱۴۰۳/۱۱/۰۸';
-    setBeneficiaries(prev => prev.map(b => {
+    onUpdateBeneficiaries(prev => prev.map(b => {
       if (b.id === benId) {
         return {
           ...b,
@@ -133,7 +154,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Delete beneficiary
   const handleDeleteBeneficiary = (benId: string) => {
     if (window.confirm('آیا از حذف این پرونده مددجو از سامانه مطمئن هستید؟')) {
-      setBeneficiaries(prev => prev.filter(b => b.id !== benId));
+      onUpdateBeneficiaries(prev => prev.filter(b => b.id !== benId));
     }
   };
 
@@ -162,6 +183,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     setTimeout(() => setSmsNotificationMsg(null), 4000);
   };
 
+  // Save updated prices
+  const handleSavePrices = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdatePricingConfig(editablePrices);
+    setPriceSaveSuccess(true);
+    setTimeout(() => setPriceSaveSuccess(false), 3500);
+  };
+
+  // Reset to factory defaults
+  const handleResetDefaults = () => {
+    if (window.confirm('آیا مایلید تمام نرخ‌ها به مقادیر پیش‌فرض مصوب قرارگاه بازگردند؟')) {
+      setEditablePrices({ ...DEFAULT_PRICING_CONFIG });
+      onUpdatePricingConfig({ ...DEFAULT_PRICING_CONFIG });
+      setPriceSaveSuccess(true);
+      setTimeout(() => setPriceSaveSuccess(false), 3500);
+    }
+  };
+
   return (
     <div className="space-y-6 pb-20">
       {/* Top Admin Header Bar */}
@@ -174,10 +213,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </span>
           </div>
           <h2 className="text-xl font-black">
-            سامانه جامع مدیریت عملیات، نذورات و دیتابیس محرومین کاشمر
+            سامانه جامع مدیریت عملیات، نذورات، نرخ‌ها و دیتابیس محرومین کاشمر
           </h2>
           <p className="text-xs text-stone-400">
-            ثبت پرونده خانواده‌های تحت پوشش، نظارت بر ذبح در کشتارگاه کاشمر و به‌روزرسانی کد رهگیری خیرین
+            ثبت پرونده خانواده‌های تحت پوشش، نظارت بر ذبح در کشتارگاه کاشمر و اصلاح قیمت‌های ویجت‌های عمومی
           </p>
         </div>
 
@@ -207,7 +246,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 pb-3">
         <button
           onClick={() => setActiveAdminTab('beneficiaries')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeAdminTab === 'beneficiaries'
               ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
@@ -218,27 +257,51 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </button>
 
         <button
+          onClick={() => setActiveAdminTab('fieldLogs')}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeAdminTab === 'fieldLogs'
+              ? 'bg-emerald-700 text-white shadow-sm'
+              : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+          }`}
+        >
+          <History className="w-4 h-4" />
+          <span>گزارش مراجعات و بازرسی‌های میدانی ({fieldLogs.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveAdminTab('pricingSettings')}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeAdminTab === 'pricingSettings'
+              ? 'bg-emerald-700 text-white shadow-sm'
+              : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
+          }`}
+        >
+          <Sliders className="w-4 h-4 text-amber-400" />
+          <span>تنظیمات نرخ‌ها و ویجت‌های هوشمند</span>
+        </button>
+
+        <button
           onClick={() => setActiveAdminTab('pledges')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeAdminTab === 'pledges'
               ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
           }`}
         >
           <Package className="w-4 h-4" />
-          <span>مدیریت مراحل ذبح و رهگیری نذورات ({Object.keys(trackings).length})</span>
+          <span>مدیریت مراحل ذبح و رهگیری ({Object.keys(trackings).length})</span>
         </button>
 
         <button
           onClick={() => setActiveAdminTab('overview')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeAdminTab === 'overview'
               ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200'
           }`}
         >
           <Activity className="w-4 h-4" />
-          <span>داشبورد آماری و عملکرد قرارگاه</span>
+          <span>داشبورد آماری قرارگاه</span>
         </button>
       </div>
 
@@ -253,7 +316,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* 1. BENEFICIARIES DATABASE TAB */}
+      {/* TAB 1: BENEFICIARIES DATABASE */}
       {activeAdminTab === 'beneficiaries' && (
         <div className="space-y-5">
           {/* Controls: Search, District Filter, Add Button */}
@@ -433,7 +496,341 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* 2. PLEDGES & TRACKING MANAGEMENT TAB */}
+      {/* TAB 2: FIELD VISITS & INSPECTION LOGS (NEW!) */}
+      {activeAdminTab === 'fieldLogs' && (
+        <div className="space-y-5">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex items-center justify-between">
+            <div>
+              <h3 className="font-bold text-sm text-stone-900">
+                دفتر ثبت زنده مراجعات و بازرسی‌های میدانی جهادگران در کاشمر
+              </h3>
+              <p className="text-xs text-stone-500 mt-0.5">
+                کلیه تحویل‌ها و پایش‌های انجام شده توسط خودروهای اعزامی در روستاهای کاشمر به صورت لحظه‌ای در این دفتر درج می‌شود.
+              </p>
+            </div>
+
+            <div className="bg-teal-50 text-teal-900 px-3 py-1.5 rounded-xl border border-teal-200 text-xs font-bold font-mono">
+              {fieldLogs.length} گزارش ثبتی
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs">
+                <thead className="bg-stone-100 text-stone-700 font-bold border-b border-stone-200">
+                  <tr>
+                    <th className="p-3.5">کد پرونده</th>
+                    <th className="p-3.5">نام خانوار و روستا</th>
+                    <th className="p-3.5">نوع خدمت ارائه شده</th>
+                    <th className="p-3.5">تعداد</th>
+                    <th className="p-3.5">خادم جهادی ثبت‌کننده</th>
+                    <th className="p-3.5">تاریخ و ساعت</th>
+                    <th className="p-3.5">گزارش بازرسی و پایش مسکن</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100 text-stone-800">
+                  {fieldLogs.map((log) => (
+                    <tr key={log.id} className="hover:bg-stone-50 transition-colors">
+                      <td className="p-3.5 font-mono font-bold text-teal-800">{log.familyCode}</td>
+                      <td className="p-3.5">
+                        <div className="font-bold text-stone-900">{log.headName}</div>
+                        <div className="text-[11px] text-stone-500">{log.district}</div>
+                      </td>
+                      <td className="p-3.5">
+                        <span className="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg border border-emerald-200 font-semibold text-[11px]">
+                          {log.serviceType === 'meat_package' ? '🥩 بسته گوشت گرم قربانی' :
+                           log.serviceType === 'hot_food' ? '🍲 پرس غذای گرم' :
+                           log.serviceType === 'bread_ration' ? '🥖 بن نان صلواتی' :
+                           log.serviceType === 'grocery_basket' ? '📦 بسته معیشتی کامل' :
+                           log.serviceType === 'medical_aid' ? '💊 کمک‌هزینه دارو' : '📝 صرفاً پایش و بازرسی'}
+                        </span>
+                      </td>
+                      <td className="p-3.5 font-mono font-bold text-stone-900">{log.quantity}</td>
+                      <td className="p-3.5 font-medium text-stone-700">{log.volunteerName}</td>
+                      <td className="p-3.5 font-mono text-stone-500 text-[11px]">{log.timestamp}</td>
+                      <td className="p-3.5 text-stone-600 leading-relaxed max-w-sm">
+                        <div>{log.notes}</div>
+                        {log.inspectionFindings && (
+                          <div className="text-[10px] text-amber-800 bg-amber-50 p-1.5 rounded mt-1 border border-amber-200">
+                            <strong>مسکن:</strong> {log.inspectionFindings.housingCondition} | <strong>نیاز فوری:</strong> {log.inspectionFindings.immediateNeed}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: DYNAMIC PRICING SETTINGS (NEW FEATURE!) */}
+      {activeAdminTab === 'pricingSettings' && (
+        <form onSubmit={handleSavePrices} className="space-y-6">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <Sliders className="w-5 h-5 text-amber-600" />
+                <h3 className="font-bold text-base text-stone-900">
+                  تنظیمات نرخ‌ها، قیمت‌های پایه و ویجت‌های هوشمند نذورات
+                </h3>
+              </div>
+              <p className="text-xs text-stone-500 mt-0.5">
+                تغییرات اعمال‌شده در این بخش فوراً روی ویجت قربانی، ۵ طرح سفره و اطعام، و ماشین‌حساب شرعی سایت عمومی منعکس می‌شود.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleResetDefaults}
+                className="flex items-center gap-1.5 text-xs text-stone-600 bg-stone-100 hover:bg-stone-200 px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>بازنشانی به نرخ‌های پایه</span>
+              </button>
+
+              <button
+                type="submit"
+                className="flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 rounded-xl shadow-md transition-all active:scale-95 cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                <span>ذخیره و اعمال بر ویجت‌ها</span>
+              </button>
+            </div>
+          </div>
+
+          {priceSaveSuccess && (
+            <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-3 rounded-xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>کلیه نرخ‌های جدید با موفقیت ذخیره شدند و روی تمامی ویجت‌های عمومی سامانه کاشمر اعمال گردیدند.</span>
+            </div>
+          )}
+
+          {/* 3 Categories Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Box 1: Qorbani & Aqiqah Widget Settings */}
+            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-stone-100 pb-3">
+                <Flame className="w-4 h-4 text-rose-600" />
+                <h4 className="font-bold text-xs text-stone-900">۱. نرخ‌های ویجت قربانی و عقیقه کاشمر</h4>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    قیمت هر سهم قربانی اول ماه (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="10000"
+                    value={editablePrices.qorbaniSharePrice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, qorbaniSharePrice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                  <span className="text-[11px] text-stone-400 mt-0.5 block">
+                    معادل {editablePrices.qorbaniSharePrice.toLocaleString('fa-IR')} تومان
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    قیمت کل نذر یک راس دام کامل (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="50000"
+                    value={editablePrices.qorbaniWholePrice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, qorbaniWholePrice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                  <span className="text-[11px] text-stone-400 mt-0.5 block">
+                    معادل {editablePrices.qorbaniWholePrice.toLocaleString('fa-IR')} تومان
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    نرخ روز هر کیلوگرم دام زنده در کاشمر (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="5000"
+                    value={editablePrices.liveSheepKgRate}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, liveSheepKgRate: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                  <span className="text-[11px] text-stone-400 mt-0.5 block">
+                    مبنای محاسبه در ماشین‌حساب وزن دام: هر کیلو {editablePrices.liveSheepKgRate.toLocaleString('fa-IR')} تومان
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    قیمت کل عقیقه با آداب کامل شرعی (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="50000"
+                    value={editablePrices.aqiqahWholePrice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, aqiqahWholePrice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Box 2: Sofreh & Feeding Initiatives Settings */}
+            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-stone-100 pb-3">
+                <Utensils className="w-4 h-4 text-amber-600" />
+                <h4 className="font-bold text-xs text-stone-900">۲. نرخ‌های ۵ طرح سفره و اطعام کاشمر</h4>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    هر پرس غذای گرم سفره‌های هفتگی مساجد (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="5000"
+                    value={editablePrices.sofrehWeeklyPrice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, sofrehWeeklyPrice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                  <span className="text-[11px] text-stone-400 mt-0.5 block">
+                    {editablePrices.sofrehWeeklyPrice.toLocaleString('fa-IR')} تومان / پرس
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    هر بسته افطاری و شام گرم ماه رمضان (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="5000"
+                    value={editablePrices.eftariRamazanPrice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, eftariRamazanPrice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    قیمت هر سهم نان مهربانی صلواتی (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="5000"
+                    value={editablePrices.nanMehrbaniSharePrice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, nanMehrbaniSharePrice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    هر پرس چلوگوشت اطعام عید غدیر (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="5000"
+                    value={editablePrices.ghadirPrice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, ghadirPrice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    هر پرس سفره احسان و خیرات اموات (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="5000"
+                    value={editablePrices.amvatSofrehPrice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, amvatSofrehPrice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Box 3: Religious Calculator Dues Settings */}
+            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-stone-100 pb-3">
+                <Calculator className="w-4 h-4 text-emerald-600" />
+                <h4 className="font-bold text-xs text-stone-900">۳. مبالغ ماشین‌حساب شرعی و وجوهات</h4>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    کفاره روزه غیرعمد (عذری) هر روز (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="1000"
+                    value={editablePrices.kaffarahUnintentional}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, kaffarahUnintentional: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                  <span className="text-[11px] text-stone-400 mt-0.5 block">
+                    مصوب مراجع: {editablePrices.kaffarahUnintentional.toLocaleString('fa-IR')} تومان
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    کفاره روزه عمد هر روز (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="50000"
+                    value={editablePrices.kaffarahIntentional}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, kaffarahIntentional: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                  <span className="text-[11px] text-stone-400 mt-0.5 block">
+                    اطعام ۶۰ فقیر: {editablePrices.kaffarahIntentional.toLocaleString('fa-IR')} تومان
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    زکات فطره گندم هر نفر (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="5000"
+                    value={editablePrices.fitrahWheat}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, fitrahWheat: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-stone-700 font-semibold mb-1">
+                    زکات فطره برنج هر نفر (تومان):
+                  </label>
+                  <input
+                    type="number"
+                    step="10000"
+                    value={editablePrices.fitrahRice}
+                    onChange={(e) => setEditablePrices({ ...editablePrices, fitrahRice: Number(e.target.value) })}
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-mono font-bold text-stone-900 focus:outline-emerald-600"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* TAB 4: PLEDGES & TRACKING MANAGEMENT */}
       {activeAdminTab === 'pledges' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* List of Pledges */}
@@ -557,7 +954,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </div>
       )}
 
-      {/* 3. OVERVIEW DASHBOARD */}
+      {/* TAB 5: OVERVIEW DASHBOARD */}
       {activeAdminTab === 'overview' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

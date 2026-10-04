@@ -84,3 +84,38 @@ export interface Beneficiary {
   assignedPledgeCode?: string;
 }
 
+export interface FieldDeliveryLog {
+  id: string;
+  beneficiaryId: string;
+  familyCode: string;
+  headName: string;
+  district: string;
+  serviceType: 'meat_package' | 'hot_food' | 'bread_ration' | 'grocery_basket' | 'medical_aid' | 'inspection_only';
+  quantity: number;
+  volunteerName: string;
+  timestamp: string;
+  notes?: string;
+  inspectionFindings?: {
+    housingCondition?: string;
+    immediateNeed?: string;
+    needLevelChangedTo?: 'critical' | 'high' | 'medium';
+  };
+}
+
+export interface DynamicPricingConfig {
+  qorbaniSharePrice: number;
+  qorbaniWholePrice: number;
+  liveSheepKgRate: number;
+  aqiqahWholePrice: number;
+  nanMehrbaniSharePrice: number;
+  sofrehWeeklyPrice: number;
+  eftariRamazanPrice: number;
+  ghadirPrice: number;
+  amvatSofrehPrice: number;
+  kaffarahUnintentional: number;
+  kaffarahIntentional: number;
+  fitrahWheat: number;
+  fitrahRice: number;
+}
+
+

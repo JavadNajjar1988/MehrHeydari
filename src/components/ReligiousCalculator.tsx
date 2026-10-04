@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { DynamicPricingConfig } from '../types';
+import { DEFAULT_PRICING_CONFIG } from '../data/pricingConfig';
 import { 
   Calculator, 
   CreditCard, 
@@ -8,28 +10,30 @@ import {
 
 interface ReligiousCalculatorProps {
   onPayCalculatedAmount: (intentTitle: string, amount: number) => void;
+  pricingConfig?: DynamicPricingConfig;
 }
 
 export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
-  onPayCalculatedAmount
+  onPayCalculatedAmount,
+  pricingConfig = DEFAULT_PRICING_CONFIG
 }) => {
   const [activeType, setActiveType] = useState<'kaffarah' | 'fitrah' | 'qorbani' | 'mazalim'>('kaffarah');
 
   // Kaffarah state
   const [unintentionalDays, setUnintentionalDays] = useState<number>(0);
   const [intentionalDays, setIntentionalDays] = useState<number>(0);
-  const UNIT_PRICE_UNINTENTIONAL = 20000;
-  const UNIT_PRICE_INTENTIONAL = 1200000;
+  const UNIT_PRICE_UNINTENTIONAL = pricingConfig.kaffarahUnintentional;
+  const UNIT_PRICE_INTENTIONAL = pricingConfig.kaffarahIntentional;
 
   // Fitrah state
   const [familyMembersWheat, setFamilyMembersWheat] = useState<number>(3);
   const [familyMembersRice, setFamilyMembersRice] = useState<number>(0);
-  const UNIT_PRICE_WHEAT = 75000;
-  const UNIT_PRICE_RICE = 280000;
+  const UNIT_PRICE_WHEAT = pricingConfig.fitrahWheat;
+  const UNIT_PRICE_RICE = pricingConfig.fitrahRice;
 
   // Qorbani custom weight
   const [sheepWeight, setSheepWeight] = useState<number>(50);
-  const PRICE_PER_KG = 240000;
+  const PRICE_PER_KG = pricingConfig.liveSheepKgRate;
 
   // Mazalim
   const [mazalimAmount, setMazalimAmount] = useState<number>(500000);
@@ -272,7 +276,7 @@ export const ReligiousCalculator: React.FC<ReligiousCalculatorProps> = ({
               <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-bold text-stone-800">وزن زنده دام (کیلوگرم):</span>
-                  <span className="text-stone-500">نرخ روز بازار دام شهرستان کاشمر: هر کیلو ۲۴۰,۰۰۰ ت</span>
+                  <span className="text-stone-500">نرخ روز بازار دام شهرستان کاشمر: هر کیلو {PRICE_PER_KG.toLocaleString('fa-IR')} ت</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <input

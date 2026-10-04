@@ -6,7 +6,8 @@ import {
   PROVINCE_DISTRIBUTION 
 } from '../data/charityData';
 import { SOFREH_ETAM_MODELS, SofrehModel } from '../data/sofrehData';
-import { DonationIntent } from '../types';
+import { DonationIntent, DynamicPricingConfig } from '../types';
+import { DEFAULT_PRICING_CONFIG } from '../data/pricingConfig';
 import { ReligiousCalculator } from './ReligiousCalculator';
 import { 
   Sparkles, 
@@ -30,16 +31,49 @@ import {
 interface LivePrototypeProps {
   onSelectIntentToDonate: (intent: DonationIntent, initialAmount?: number, initialShares?: number) => void;
   onOpenTrackerWithCode: (code?: string) => void;
+  pricingConfig?: DynamicPricingConfig;
 }
 
 export const LivePrototype: React.FC<LivePrototypeProps> = ({
   onSelectIntentToDonate,
   onOpenTrackerWithCode,
+  pricingConfig = DEFAULT_PRICING_CONFIG,
 }) => {
+  // Compute dynamic intents & sofreh models based on pricingConfig
+  const dynamicIntents = React.useMemo(() => {
+    return DONATION_INTENTS.map(intent => {
+      if (intent.id === 'qorbani-moosharekat') {
+        const p = pricingConfig.qorbaniSharePrice;
+        return { ...intent, unitPrice: p, popularAmounts: [p, p * 2, p * 5] };
+      }
+      if (intent.id === 'qorbani-kamel') {
+        const p = pricingConfig.qorbaniWholePrice;
+        return { ...intent, unitPrice: p, popularAmounts: [p] };
+      }
+      if (intent.id === 'aqiqah') {
+        const p = pricingConfig.aqiqahWholePrice;
+        return { ...intent, unitPrice: p, popularAmounts: [p] };
+      }
+      return intent;
+    });
+  }, [pricingConfig]);
+
+  const dynamicSofrehModels = React.useMemo(() => {
+    return SOFREH_ETAM_MODELS.map(model => {
+      let cost = model.unitCost;
+      if (model.id === 'sofreh-haftagi') cost = pricingConfig.sofrehWeeklyPrice;
+      if (model.id === 'eftari-ramezan') cost = pricingConfig.eftariRamazanPrice;
+      if (model.id === 'nazr-nan') cost = pricingConfig.nanMehrbaniSharePrice;
+      if (model.id === 'etam-ghadir') cost = pricingConfig.ghadirPrice;
+      if (model.id === 'sofreh-amvat') cost = pricingConfig.amvatSofrehPrice;
+      return { ...model, unitCost: cost };
+    });
+  }, [pricingConfig]);
+
   // Widget general state
   const [selectedIntentId, setSelectedIntentId] = useState<string>('qorbani-moosharekat');
   const [sharesCount, setSharesCount] = useState<number>(1);
-  const [customAmount, setCustomAmount] = useState<number>(1500000);
+  const [customAmount, setCustomAmount] = useState<number>(pricingConfig.qorbaniSharePrice);
   const [trackingSearchInput, setTrackingSearchInput] = useState<string>('');
 
   // 5 Sofreh & Etam programs state
@@ -48,8 +82,8 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
   const [sofrehDedication, setSofrehDedication] = useState<string>('سلامتی و فرج آقا امام زمان (عج) و شفای بیماران');
   const [sofrehDeceasedName, setSofrehDeceasedName] = useState<string>('');
 
-  const currentIntent = DONATION_INTENTS.find(i => i.id === selectedIntentId) || DONATION_INTENTS[0];
-  const activeSofrehProgram = SOFREH_ETAM_MODELS.find(m => m.id === activeSofrehId) || SOFREH_ETAM_MODELS[0];
+  const currentIntent = dynamicIntents.find(i => i.id === selectedIntentId) || dynamicIntents[0];
+  const activeSofrehProgram = dynamicSofrehModels.find(m => m.id === activeSofrehId) || dynamicSofrehModels[0];
   const totalSofrehCost = sofrehUnits * activeSofrehProgram.unitCost;
 
   const handleSharesChange = (count: number) => {
@@ -227,7 +261,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
 
         {/* Intent Tabs */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-          {DONATION_INTENTS.map((intent) => {
+          {dynamicIntents.map((intent) => {
             const isSelected = selectedIntentId === intent.id;
             return (
               <button
@@ -382,7 +416,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
 
         {/* 5 Program Tabs Selector */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 relative z-10">
-          {SOFREH_ETAM_MODELS.map((program) => {
+          {dynamicSofrehModels.map((program) => {
             const isSelected = activeSofrehId === program.id;
             return (
               <button
@@ -561,7 +595,7 @@ export const LivePrototype: React.FC<LivePrototypeProps> = ({
 
       {/* 3. RELIGIOUS CALCULATOR (ماشین‌حساب شرعی وجوهات) */}
       <section id="sec-calculator" className="scroll-mt-24">
-        <ReligiousCalculator onPayCalculatedAmount={handlePayCalculatedAmount} />
+        <ReligiousCalculator onPayCalculatedAmount={handlePayCalculatedAmount} pricingConfig={pricingConfig} />
       </section>
 
       {/* 4. TRACKING BAR */}

@@ -5,7 +5,8 @@ import {
   Heart,
   PhoneCall,
   ShieldCheck,
-  LayoutDashboard
+  LayoutDashboard,
+  ClipboardCheck
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -13,6 +14,8 @@ interface HeaderProps {
   onQuickDonate: () => void;
   onOpenAdmin: () => void;
   isAdminMode?: boolean;
+  onOpenFieldPanel?: () => void;
+  isFieldMode?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -20,6 +23,8 @@ export const Header: React.FC<HeaderProps> = ({
   onQuickDonate,
   onOpenAdmin,
   isAdminMode = false,
+  onOpenFieldPanel,
+  isFieldMode = false,
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-xs">
@@ -67,6 +72,21 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+          {onOpenFieldPanel && (
+            <button
+              onClick={onOpenFieldPanel}
+              className={`flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                isFieldMode 
+                  ? 'bg-teal-700 text-white shadow-xs' 
+                  : 'bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200'
+              }`}
+              title="پنل ثبت تحویل بسته و بازرسی وضعیت خانوارها در روستاها"
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              <span>{isFieldMode ? 'در حال پایش میدانی' : 'پنل میدانی جهادگران'}</span>
+            </button>
+          )}
+
           <button
             onClick={onOpenAdmin}
             className={`flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl transition-all cursor-pointer ${

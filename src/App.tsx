@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { DonationIntent } from './types';
+import { DonationIntent, Beneficiary, FieldDeliveryLog, DynamicPricingConfig } from './types';
 import { DONATION_INTENTS } from './data/charityData';
+import { INITIAL_BENEFICIARIES } from './data/beneficiariesData';
+import { DEFAULT_PRICING_CONFIG, INITIAL_FIELD_LOGS } from './data/pricingConfig';
 import { Header } from './components/Header';
 import { LivePrototype } from './components/LivePrototype';
 import { AdminPanel } from './components/AdminPanel';
+import { FieldAgentPanel } from './components/FieldAgentPanel';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { SplashScreen } from './components/SplashScreen';
 import { DonationModal } from './components/DonationModal';
@@ -13,7 +16,8 @@ import {
   ShieldCheck, 
   CheckCircle2,
   Lock,
-  Sparkles
+  Sparkles,
+  ClipboardCheck
 } from 'lucide-react';
 
 export default function App() {
@@ -26,8 +30,16 @@ export default function App() {
     }
   });
 
-  // Admin Authentication & View State
+  // Central Shared Beneficiaries & Field Logs Database State
+  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>(INITIAL_BENEFICIARIES);
+  const [fieldLogs, setFieldLogs] = useState<FieldDeliveryLog[]>(INITIAL_FIELD_LOGS);
+
+  // Central Dynamic Pricing Config State (Editable via Admin Panel)
+  const [pricingConfig, setPricingConfig] = useState<DynamicPricingConfig>(DEFAULT_PRICING_CONFIG);
+
+  // View Navigation States
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
+  const [isFieldMode, setIsFieldMode] = useState<boolean>(false);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
 
@@ -56,7 +68,9 @@ export default function App() {
     setIsTrackerModalOpen(true);
   };
 
+  // Admin trigger
   const handleTriggerAdmin = () => {
+    setIsFieldMode(false);
     if (isAdminMode) {
       setIsAdminMode(false);
     } else if (isAdminAuthenticated) {
@@ -69,12 +83,64 @@ export default function App() {
   const handleLoginSuccess = () => {
     setIsAdminAuthenticated(true);
     setIsLoginModalOpen(false);
+    setIsFieldMode(false);
     setIsAdminMode(true);
   };
 
   const handleAdminLogout = () => {
     setIsAdminAuthenticated(false);
     setIsAdminMode(false);
+  };
+
+  // Field agent trigger
+  const handleTriggerFieldPanel = () => {
+    setIsAdminMode(false);
+    setIsFieldMode(!isFieldMode);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Add delivery log from field agent and update beneficiary record in real-time
+  const handleAddDeliveryLog = (logData: Omit<FieldDeliveryLog, 'id' | 'timestamp'>) => {
+    const nowTime = new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+    const todayJalali = '۱۴۰۳/۱۱/۰۸';
+    const timestamp = `${todayJalali} - ساعت ${nowTime}`;
+    const newLog: FieldDeliveryLog = {
+      ...logData,
+      id: `log-${Date.now()}`,
+      timestamp
+    };
+
+    // Append to logs
+    setFieldLogs(prev => [newLog, ...prev]);
+
+    // If it's a physical delivery (not just inspection), increment family received packages
+    if (logData.serviceType !== 'inspection_only') {
+      setBeneficiaries(prev => prev.map(b => {
+        if (b.id === logData.beneficiaryId) {
+          return {
+            ...b,
+            receivedPackagesCount: b.receivedPackagesCount + logData.quantity,
+            lastReceivedDate: todayJalali
+          };
+        }
+        return b;
+      }));
+    }
+  };
+
+  // Update beneficiary need level and inspection findings from field
+  const handleUpdateBeneficiaryNeedLevel = (beneficiaryId: string, newLevel: Beneficiary['needLevel'], inspectionNote: string) => {
+    setBeneficiaries(prev => prev.map(b => {
+      if (b.id === beneficiaryId) {
+        return {
+          ...b,
+          needLevel: newLevel,
+          notes: `${b.notes ? b.notes + ' | ' : ''}${inspectionNote}`,
+          isInspected: true
+        };
+      }
+      return b;
+    }));
   };
 
   const handleDismissSplash = () => {
@@ -85,20 +151,14 @@ export default function App() {
   };
 
   const scrollToSection = (sectionId: string) => {
-    if (isAdminMode) {
-      setIsAdminMode(false);
-      setTimeout(() => {
-        const el = document.getElementById(sectionId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 80);
-    } else {
+    setIsAdminMode(false);
+    setIsFieldMode(false);
+    setTimeout(() => {
       const el = document.getElementById(sectionId);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }
+    }, 80);
   };
 
   return (
@@ -114,20 +174,36 @@ export default function App() {
         onQuickDonate={() => handleOpenDonation(DONATION_INTENTS[0], 1500000, 1)}
         onOpenAdmin={handleTriggerAdmin}
         isAdminMode={isAdminMode}
+        onOpenFieldPanel={handleTriggerFieldPanel}
+        isFieldMode={isFieldMode}
       />
 
-      {/* 3. Main Container (Public Platform OR Admin Panel) */}
+      {/* 3. Main Container (Public Platform OR Admin Panel OR Field Agent Panel) */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6">
         {isAdminMode ? (
           <AdminPanel
+            beneficiaries={beneficiaries}
+            onUpdateBeneficiaries={setBeneficiaries}
+            pricingConfig={pricingConfig}
+            onUpdatePricingConfig={setPricingConfig}
+            fieldLogs={fieldLogs}
             onBackToPublicSite={() => setIsAdminMode(false)}
             onOpenTrackerWithCode={(code) => handleOpenTracker(code)}
             onLogout={handleAdminLogout}
+          />
+        ) : isFieldMode ? (
+          <FieldAgentPanel
+            beneficiaries={beneficiaries}
+            onAddDeliveryLog={handleAddDeliveryLog}
+            onUpdateBeneficiaryNeedLevel={handleUpdateBeneficiaryNeedLevel}
+            fieldLogs={fieldLogs}
+            onBackToPublicSite={() => setIsFieldMode(false)}
           />
         ) : (
           <LivePrototype
             onSelectIntentToDonate={(intent, amount, shares) => handleOpenDonation(intent, amount, shares)}
             onOpenTrackerWithCode={(code) => handleOpenTracker(code)}
+            pricingConfig={pricingConfig}
           />
         )}
       </main>
@@ -204,7 +280,16 @@ export default function App() {
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                   <span>حفظ کرامت و حرمت انسانی ولی‌نعمتان</span>
                 </li>
-                <li className="pt-2 flex flex-col gap-1.5">
+
+                <li className="pt-2 flex flex-col gap-2">
+                  <button
+                    onClick={handleTriggerFieldPanel}
+                    className="flex items-center gap-1.5 text-teal-400 hover:text-teal-300 font-bold transition-colors cursor-pointer text-right"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>ورود جهادگران میدانی (ثبت تحویل در روستاها)</span>
+                  </button>
+
                   <button
                     onClick={handleTriggerAdmin}
                     className="flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-bold transition-colors cursor-pointer text-right"
